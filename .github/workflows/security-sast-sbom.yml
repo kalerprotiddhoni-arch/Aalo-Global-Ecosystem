@@ -31,7 +31,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Semgrep SAST (Blocking)
-        run: python3 -m pip install --quiet semgrep && semgrep --config p/owasp-top-ten --error
+        run: python3 -m venv /tmp/semgrep-venv && /tmp/semgrep-venv/bin/pip install --quiet semgrep && /tmp/semgrep-venv/bin/semgrep --config p/owasp-top-ten --error --exclude vendor --exclude node_modules --exclude public/build --exclude storage
       - name: Trivy Critical/High Vulnerability Gate & SBOM
         uses: aquasecurity/trivy-action@v0.36.0
         with:

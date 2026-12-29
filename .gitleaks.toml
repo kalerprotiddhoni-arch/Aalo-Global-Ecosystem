@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Allow non-secret SQL provider_key identifier 's3_compatible' in StorageAdapter.php"
+paths = ['''^src/Storage/StorageAdapter\.php$''']
+regexes = ['''s3_compatible''']

@@ -1,6 +1,6 @@
 {
     "bomFormat": "CycloneDX-Summary",
-    "generatedAt": "2026-12-29T11:15:06+00:00",
+    "generatedAt": "2026-12-29T11:24:45+00:00",
     "phpPackages": 78,
     "phpDevPackages": 32,
     "npmPackages": 143

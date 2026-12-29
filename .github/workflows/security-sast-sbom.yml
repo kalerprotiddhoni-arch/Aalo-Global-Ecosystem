@@ -9,14 +9,14 @@ jobs:
   security-audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: '8.3'
           extensions: pdo_sqlite, pdo_pgsql, mbstring, openssl, zip
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
       - run: composer install --no-interaction --no-progress
@@ -27,13 +27,13 @@ jobs:
       - run: mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache storage/logs && cp .env.example .env && php artisan key:generate --force && php artisan test
       - run: php tests/step04_communities_test.php && php tests/step05_business_pages_test.php && php tests/step06_marketplace_test.php && php tests/step07_jobs_test.php
       - name: Gitleaks Secret Scan
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Semgrep SAST (Blocking)
         run: python3 -m venv /tmp/semgrep-venv && /tmp/semgrep-venv/bin/pip install --quiet semgrep && /tmp/semgrep-venv/bin/semgrep --config p/owasp-top-ten --error --exclude vendor --exclude node_modules --exclude public/build --exclude storage
       - name: Trivy Critical/High Vulnerability Gate & SBOM
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: 'fs'
           severity: 'CRITICAL,HIGH'

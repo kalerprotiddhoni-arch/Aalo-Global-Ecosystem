@@ -24,7 +24,7 @@ jobs:
       - run: npm ci && npm audit --omit=dev
       - run: npm run build
       - run: php scripts/security_scan.php
-      - run: cp .env.example .env && php artisan key:generate && php artisan test
+      - run: cp .env.example .env && php artisan key:generate --force && php artisan test
       - run: php tests/step04_communities_test.php && php tests/step05_business_pages_test.php && php tests/step06_marketplace_test.php && php tests/step07_jobs_test.php
       - name: Gitleaks Secret Scan
         uses: gitleaks/gitleaks-action@v2

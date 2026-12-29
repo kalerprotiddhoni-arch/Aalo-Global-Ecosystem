@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
@@ -23,17 +25,15 @@ jobs:
       - run: npm run build
       - run: php scripts/security_scan.php
       - run: php artisan test
-      - run: php tests/step04_communities_test.php && php tests/step05_business_pages_test.php && php tests/step06_marketplace_test.php
+      - run: php tests/step04_communities_test.php && php tests/step05_business_pages_test.php && php tests/step06_marketplace_test.php && php tests/step07_jobs_test.php
       - name: Gitleaks Secret Scan
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Semgrep SAST (Blocking)
-        uses: returntocorp/semgrep-action@v1
-        with:
-          config: p/owasp-top-ten
+        run: python3 -m pip install --quiet semgrep && semgrep --config p/owasp-top-ten --error
       - name: Trivy Critical/High Vulnerability Gate & SBOM
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: 'fs'
           severity: 'CRITICAL,HIGH'

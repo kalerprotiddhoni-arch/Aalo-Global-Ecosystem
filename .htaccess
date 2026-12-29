@@ -1,0 +1,14 @@
+# Shared Hosting Fallback (.htaccess when DocumentRoot cannot be pointed to /public)
+Options -Indexes
+
+# Block direct access to sensitive files and directories
+<FilesMatch "^\.env|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|artisan|vite\.config\.js">
+    Require all denied
+</FilesMatch>
+
+RewriteEngine On
+RewriteRule ^(app|bootstrap|config|database|resources|routes|src|storage|tests|vendor)(/|$) - [F,L]
+
+# Forward all requests to public/
+RewriteCond %{REQUEST_URI} !^/public/
+RewriteRule ^(.*)$ public/$1 [L]

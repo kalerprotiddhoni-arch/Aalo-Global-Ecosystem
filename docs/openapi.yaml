@@ -1,0 +1,618 @@
+openapi: 3.0.3
+info:
+  title: Global Platform — Phase 01 Foundation & Personal Profile API
+  version: 1.0.0
+  description: >
+    Versioned REST API for personal accounts, authentication, contact verification,
+    personal profiles, privacy controls, identity verification, security center,
+    session management, data rights, notifications, and admin RBAC.
+servers:
+  - url: /api/v1
+components:
+  securitySchemes:
+    SessionCookie:
+      type: apiKey
+      in: cookie
+      name: gp_session
+    CsrfHeader:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [ok, error]
+      properties:
+        ok:
+          type: boolean
+          example: false
+        error:
+          type: string
+        code:
+          type: string
+paths:
+  /auth/register:
+    post:
+      summary: Register a new personal account (email and/or E.164 phone)
+      responses:
+        '201': { description: Created in pending_verification state }
+        '422': { description: Validation error }
+        '429': { description: Rate limited }
+  /auth/login:
+    post:
+      summary: Authenticate with email or phone, password or passkey, and optional 2FA
+      responses:
+        '200': { description: Authenticated or 2FA challenge required }
+        '401': { description: Generic invalid credentials }
+        '429': { description: Login throttled }
+  /auth/logout:
+    post:
+      summary: Revoke current session
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Logged out }
+  /auth/refresh:
+    post:
+      summary: Rotate active session identifier
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Session rotated }
+  /auth/forgot-password:
+    post:
+      summary: Request password recovery (generic response)
+      responses:
+        '200': { description: Generic confirmation }
+  /auth/reset-password:
+    post:
+      summary: Reset password with valid recovery token
+      responses:
+        '200': { description: Password updated }
+  /contacts/email/verify:
+    post:
+      summary: Verify or resend email OTP
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Contact verification updated }
+  /contacts/phone/verify:
+    post:
+      summary: Verify or resend phone OTP (E.164)
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Contact verification updated }
+  /profile/me:
+    get:
+      summary: Get authenticated user's full profile
+      security: [{ SessionCookie: [] }]
+      responses:
+        '200': { description: Profile payload }
+    patch:
+      summary: Update authenticated user's profile and username
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Profile updated }
+  /profile/{username}:
+    get:
+      summary: Get public profile respecting visibility, privacy, and block rules
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Authorized public profile fields }
+        '403': { description: Private or blocked }
+        '404': { description: Not found }
+  /settings/privacy:
+    patch:
+      summary: Update profile visibility and granular privacy controls
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Privacy updated }
+  /settings/security:
+    get:
+      summary: Get security status, 2FA, passkeys, and recent security events
+      security: [{ SessionCookie: [] }]
+      responses:
+        '200': { description: Security dashboard payload }
+  /security/2fa/enable:
+    post:
+      summary: Enroll TOTP 2FA and generate hashed recovery codes
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: 2FA enabled }
+  /security/2fa/disable:
+    post:
+      summary: Disable 2FA (requires re-authentication)
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: 2FA disabled }
+  /security/passkeys/register:
+    post:
+      summary: Register a WebAuthn/FIDO2 passkey
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '201': { description: Passkey registered }
+  /security/sessions:
+    get:
+      summary: List active device sessions
+      security: [{ SessionCookie: [] }]
+      responses:
+        '200': { description: Active sessions }
+  /security/sessions/{id}:
+    delete:
+      summary: Revoke a specific session (or all others)
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Session revoked }
+  /verification/personal:
+    post:
+      summary: Submit personal identity verification application and private documents
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '201': { description: Submitted for authorized review }
+  /verification/status:
+    get:
+      summary: Get personal identity verification status
+      security: [{ SessionCookie: [] }]
+      responses:
+        '200': { description: Verification status }
+  /data-export:
+    post:
+      summary: Request eligible personal data export
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '202': { description: Export generated / queued }
+  /account/deactivation:
+    post:
+      summary: Temporarily deactivate personal account
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Account deactivated }
+  /account/deletion:
+    post:
+      summary: Request account deletion (enters deletion_pending with grace period)
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '202': { description: Deletion pending }
+
+  /feed:
+    get:
+      summary: Get personalized (for_you), following, or latest social feed
+      responses:
+        '200': { description: Paginated feed posts }
+  /feed/following:
+    get:
+      summary: Get chronological following feed
+      security: [{ SessionCookie: [] }]
+      responses:
+        '200': { description: Following feed }
+  /feed/latest:
+    get:
+      summary: Get chronological public/eligible feed
+      responses:
+        '200': { description: Latest feed }
+  /feed/refresh:
+    post:
+      summary: Refresh feed
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Refreshed feed }
+  /posts:
+    post:
+      summary: Create a social post with optional image/video media, hashtags, and mentions
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '201': { description: Post created }
+  /posts/{id}:
+    get:
+      summary: Get authorized post details
+      responses:
+        '200': { description: Post payload }
+        '404': { description: Not found or unauthorized }
+    patch:
+      summary: Edit own post (records edit history)
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Post updated }
+    delete:
+      summary: Soft-delete own post
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Post deleted }
+  /posts/{id}/repost:
+    post:
+      summary: Repost an eligible post
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '201': { description: Repost created }
+    delete:
+      summary: Remove repost
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Repost removed }
+  /posts/{id}/reaction:
+    put:
+      summary: Add or change post reaction (like, love, haha, wow, sad, angry)
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Reaction updated }
+    delete:
+      summary: Remove post reaction
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Reaction removed }
+  /posts/{id}/reactions:
+    get:
+      summary: List post reactions (subject to privacy)
+      responses:
+        '200': { description: Reaction list }
+  /posts/{id}/comments:
+    get:
+      summary: List threaded comments for an authorized post
+      responses:
+        '200': { description: Comment list }
+    post:
+      summary: Add comment or reply (max depth 3)
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '201': { description: Comment created }
+  /comments/{id}:
+    patch:
+      summary: Edit own comment
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Comment updated }
+    delete:
+      summary: Delete own comment
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Comment deleted }
+  /comments/{id}/reaction:
+    post:
+      summary: Like a comment
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Liked }
+    delete:
+      summary: Unlike a comment
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Unliked }
+  /posts/{id}/save:
+    post:
+      summary: Bookmark a post privately
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Saved }
+    delete:
+      summary: Remove post from saved bookmarks
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Removed }
+  /saved-posts:
+    get:
+      summary: List current user's private saved posts
+      security: [{ SessionCookie: [] }]
+      responses:
+        '200': { description: Saved posts }
+  /posts/{id}/hide:
+    post:
+      summary: Hide a post from viewer's feed
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Hidden }
+  /posts/{id}/report:
+    post:
+      summary: Report a post for moderation
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '201': { description: Report submitted }
+  /comments/{id}/report:
+    post:
+      summary: Report a comment for moderation
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '201': { description: Report submitted }
+  /users/{id}/mute:
+    post:
+      summary: Mute a user silently
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Muted }
+    delete:
+      summary: Unmute a user
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Unmuted }
+  /search:
+    get:
+      summary: Search eligible people, public posts, and hashtags
+      responses:
+        '200': { description: Search results }
+  /explore:
+    get:
+      summary: Discover trending hashtags, popular public posts, and suggested profiles
+      responses:
+        '200': { description: Explore payload }
+  /hashtags/{tag}/posts:
+    get:
+      summary: Get eligible posts for a normalized hashtag
+      responses:
+        '200': { description: Hashtag posts }
+  /mentions/suggestions:
+    get:
+      summary: Autocomplete eligible usernames for @mentions
+      responses:
+        '200': { description: Username suggestions }
+  /messages/events:
+    get:
+      summary: Poll real-time messaging and call outbox events
+      security: [{ SessionCookie: [] }]
+      responses:
+        '200': { description: Event list }
+  /messages/conversations/direct:
+    post:
+      summary: Start or open a direct 1-to-1 conversation
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '201': { description: Conversation created or opened }
+  /messages/conversations/group:
+    post:
+      summary: Create a group conversation
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '201': { description: Group conversation created }
+  /messages/conversations/{id}/send:
+    post:
+      summary: Send an idempotent message in a conversation
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '201': { description: Message sent }
+  /messages/conversations/{id}/read:
+    post:
+      summary: Mark conversation messages as read
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Read receipt updated }
+  /messages/conversations/{id}/typing:
+    post:
+      summary: Update typing indicator state
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Typing state updated }
+  /messages/conversations/{id}/request:
+    post:
+      summary: Accept or decline a message request
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Request updated }
+  /messages/conversations/{id}/prefs:
+    post:
+      summary: Update mute/archive preferences for a conversation
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Preferences updated }
+  /messages/conversations/{id}/members:
+    post:
+      summary: Manage group conversation members and roles
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Membership updated }
+  /messages/{id}/edit:
+    post:
+      summary: Edit a sent message
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Message edited }
+  /messages/{id}/delete:
+    post:
+      summary: Delete a message for self or everyone
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Message deleted }
+  /messages/{id}/react:
+    post:
+      summary: Add or update a message reaction
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Reaction updated }
+  /messages/{id}/pin:
+    post:
+      summary: Pin or unpin a message
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Pin state updated }
+  /messages/{id}/report:
+    post:
+      summary: Report a message
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Report submitted }
+  /media/upload/initiate:
+    post:
+      summary: Initiate a resumable chunked media upload session
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '201': { description: Upload session initiated }
+  /media/upload/{uid}/chunk:
+    post:
+      summary: Upload a binary chunk for an upload session
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Chunk stored }
+  /media/upload/{uid}/finalize:
+    post:
+      summary: Assemble, validate, fingerprint, and store an upload session
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Media finalized }
+  /media/upload/{uid}/cancel:
+    post:
+      summary: Cancel an in-progress upload session
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Upload cancelled }
+  /copyright/report:
+    post:
+      summary: Submit a copyright or duplicate content report
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '201': { description: Copyright report submitted }
+  /copyright/appeal:
+    post:
+      summary: Submit an appeal against a copyright decision
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '201': { description: Appeal submitted }
+  /calls/ice-config:
+    get:
+      summary: Get configured STUN/TURN ICE server details
+      security: [{ SessionCookie: [] }]
+      responses:
+        '200': { description: ICE server configuration }
+  /calls/initiate:
+    post:
+      summary: Initiate a self-hosted WebRTC audio or video call
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '201': { description: Call initiated }
+  /calls/{uid}/accept:
+    post:
+      summary: Accept an incoming call
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Call accepted }
+  /calls/{uid}/reject:
+    post:
+      summary: Reject an incoming call
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Call rejected }
+  /calls/{uid}/end:
+    post:
+      summary: End an active or ringing call
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Call ended }
+  /calls/{uid}/signal:
+    post:
+      summary: Send WebRTC offer, answer, ICE candidate, or hangup signal
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Signal queued }
+  /calls/{uid}/poll:
+    get:
+      summary: Poll incoming WebRTC signaling messages
+      security: [{ SessionCookie: [] }]
+      responses:
+        '200': { description: Signaling messages }
+  /communities:
+    get:
+      summary: List public and eligible communities
+      responses:
+        '200': { description: Community list }
+    post:
+      summary: Create a new community
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '201': { description: Community created }
+  /communities/{id}/join:
+    post:
+      summary: Join a public community or request to join a private community
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Membership updated }
+  /communities/{id}/leave:
+    post:
+      summary: Leave a community
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Left community }
+  /communities/{id}/members/moderate:
+    post:
+      summary: Approve, reject, ban, unban, or change role of a community member
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Moderation applied }
+  /communities/{id}/discussions:
+    post:
+      summary: Create a community discussion or poll
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '201': { description: Discussion created }
+  /communities/discussions/{id}/comment:
+    post:
+      summary: Add a reply to a community discussion
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '201': { description: Comment created }
+  /communities/discussions/{id}/react:
+    post:
+      summary: React to a community discussion
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Reaction saved }
+  /communities/polls/{id}/vote:
+    post:
+      summary: Vote in a community poll
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Vote recorded }
+  /communities/discussions/{id}/moderate:
+    post:
+      summary: Pin, lock, or remove a community discussion
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Discussion moderated }
+  /communities/{id}/report:
+    post:
+      summary: Report a discussion, comment, or member within a community
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '201': { description: Report submitted }
+  /communities/search:
+    get:
+      summary: Search public and joined communities and discussions
+      responses:
+        '200': { description: Search results }
+  /communities/{id}/invite:
+    post:
+      summary: Invite a user to a community
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Invite sent }
+  /communities/discussions/{id}/edit:
+    post:
+      summary: Edit a community discussion
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Discussion edited }
+  /communities/comments/{id}/edit:
+    post:
+      summary: Edit a community comment
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Comment edited }
+  /communities/comments/{id}/delete:
+    post:
+      summary: Delete a community comment
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Comment deleted }
+  /communities/{id}/reports:
+    get:
+      summary: List community moderation reports
+      security: [{ SessionCookie: [] }]
+      responses:
+        '200': { description: Report list }
+  /communities/{id}/reports/{rid}/resolve:
+    post:
+      summary: Resolve or dismiss a community report
+      security: [{ SessionCookie: [], CsrfHeader: [] }]
+      responses:
+        '200': { description: Report resolved }

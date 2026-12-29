@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Alo Logo">
+  <rect width="64" height="64" rx="14" fill="#000000"/>
+  <!-- Stylized geometric "A" formed by two light beams intersecting a crisp 4-point spark -->
+  <path d="M32 13L15 51h7.6L32 29.2 41.4 51H49L32 13Z" fill="#FFFFFF"/>
+  <path d="M32 34l2.1 5.4L39.5 41.5l-5.4 2.1L32 49l-2.1-5.4L24.5 41.5l5.4-2.1L32 34Z" fill="#FFFFFF"/>
+</svg>

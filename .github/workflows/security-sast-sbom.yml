@@ -1,0 +1,42 @@
+name: Enterprise Security SAST & SBOM Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  security-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, pdo_pgsql, mbstring, openssl, zip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: composer install --no-interaction --no-progress
+      - run: composer audit
+      - run: npm ci && npm audit --omit=dev
+      - run: npm run build
+      - run: php scripts/security_scan.php
+      - run: php artisan test
+      - run: php tests/step04_communities_test.php && php tests/step05_business_pages_test.php && php tests/step06_marketplace_test.php
+      - name: Gitleaks Secret Scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Semgrep SAST (Blocking)
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: p/owasp-top-ten
+      - name: Trivy Critical/High Vulnerability Gate & SBOM
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: 'fs'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '1'
+          format: 'cyclonedx'
+          output: 'trivy-sbom.json'

@@ -1,0 +1,16 @@
+/vendor/
+/node_modules/
+/.env
+/.phpunit.result.cache
+/storage/*.sqlite
+/storage/*.sqlite-journal
+/storage/app.key
+/storage/backups/
+/storage/exports/
+/storage/logs/*.log
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/public/uploads/*
+/*_SCREENSHOTS/
+!.gitkeep

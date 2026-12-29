@@ -1,0 +1,8 @@
+# HOMEPAGE POST-UPDATE FILE CHANGE INVENTORY
+
+| File Path | Reason for Modification | Related Task ID | Change Summary | Previous Behavior | New Behavior | Tests Performed |
+|---|---|---|---|---|---|---|
+| `public/index.php` | Fix dark-mode bar color, subtitle contrast, Watch Intro, feature cards, real DB stats, semantic footer | HP-01, HP-02, HP-04, HP-05, HP-06 | Replaced `#f97316` with `#E72B83`; raised subtitle contrast; disabled `Watch Intro`; linked 4 real feature cards & marked 2 unavailable; added SQLite stats strip & `<footer>` | Dark-mode bar was orange; subtitle low contrast; static cards; `Watch Intro` opened `/explore`; no stats strip; `<div>` footer | Strictly White/Black/Pink; crisp `#111111` subtitle; real links + `Coming Soon` cards; live SQLite stats; semantic `<footer>` | `php -l`, `14/14` test suites, 4-viewport browser audit |
+| `src/View/Layout.php` | Add accessible mobile/tablet navigation drawer | HP-03 | Added `#mobile-menu-btn`, `#mobile-nav-backdrop`, `#mobile-nav-drawer` with ARIA & Escape/close JS | Tablet & mobile hid `Markets`, `Business`, `Community`, `Jobs` | All 7 destinations (`Home`–`Jobs` + `Sign In`) accessible via keyboard-friendly drawer | `php -l`, `768×1024` & `375×812` browser drawer tests |
+| `src/View/Icons.php` | Supply `menu` and `x` SVG icons for mobile drawer | HP-03 | Added `'menu'` and `'x'` SVG paths | Icons unavailable for mobile drawer | Consistent 2px stroke Lucide-style icons rendered | `php -l`, browser render check |
+| `public/assets/css/design-system.css` | Style responsive mobile drawer & backdrop | HP-03 | Appended `.mobile-drawer*` CSS rules | No drawer CSS existed | Clean slide-over drawer with `#FFFFFF`/`#111111`/`#E72B83` styling | 4-viewport browser overflow & layout check |
